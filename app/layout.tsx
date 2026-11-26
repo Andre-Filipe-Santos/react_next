@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   
-  const data  = new Date();
+  const data  = 2026;
 
   return (
     <html lang="en">
@@ -40,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         
-        <footer>DIW {data.getFullYear()}</footer>
+        <footer>DIW {data}</footer>
 
       </body>
     </html>
