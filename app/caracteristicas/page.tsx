@@ -1,6 +1,6 @@
-import React from 'react'
 
 export default function page() {
+
     const caracteristicas = [
         'JSX, sintaxe que mistura HTML e JS.',
         'Componentes, funções que retornam JSX.',
