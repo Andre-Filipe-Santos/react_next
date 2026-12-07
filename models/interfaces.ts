@@ -1,4 +1,5 @@
 export interface Produto{
+    title: String,
     price: number,
-    title: String
+    image: string
 }
