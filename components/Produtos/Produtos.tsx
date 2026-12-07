@@ -2,7 +2,7 @@
 
 import useSWR from "swr";
 import { Produto } from "@/models/interfaces";
-import ProdutoCard from "./ProdutoCard";
+import ProdutoCard from "../ProdutoCard/ProdutoCard";
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
