@@ -182,6 +182,8 @@ export default function Produtos() {
       <h2 className="text-2xl font-bold">Loja</h2>
 
       {/* ---------- Pesquisa e ordenação ---------- */}
+      {/* text-slate-900: texto escuro nos campos (em modo escuro o texto
+          herdado do body é claro e não se via no fundo branco) */}
       <div className="flex gap-4">
         {/* Input controlado (slides: "Input de texto com useState"):
             value vem do estado, onChange atualiza-o a cada tecla */}
@@ -190,14 +192,14 @@ export default function Produtos() {
           placeholder="Pesquisar pelo nome..."
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          className="bg-white px-3 py-1 rounded-lg"
+          className="flex-1 bg-white text-slate-900 px-3 py-2 rounded-lg shadow-sm"
         />
 
         {/* Select controlado (slides: "Seletor com useState") */}
         <select
           value={ordenacao}
           onChange={(event) => setOrdenacao(event.target.value)}
-          className="bg-white px-3 py-1 rounded-lg"
+          className="bg-white text-slate-900 px-3 py-2 rounded-lg shadow-sm"
         >
           <option value="">Ordem da API</option>
           <option value="nome-asc">Nome (A-Z)</option>
@@ -221,7 +223,7 @@ export default function Produtos() {
       </div>
 
       {/* ---------- Carrinho ---------- */}
-      <section className="flex flex-col gap-4 bg-white p-4 rounded-xl">
+      <section className="flex flex-col gap-4 bg-slate-50 text-slate-900 p-6 rounded-2xl shadow-md">
         <h2 className="text-2xl font-bold">Carrinho</h2>
 
         {/* Mesmo componente ProdutoCard, agora com o botão para remover.
@@ -238,12 +240,12 @@ export default function Produtos() {
           ))}
         </div>
 
-        <p className="font-bold">Custo total: {total} €</p>
+        <p className="text-lg font-bold border-t border-slate-200 pt-4">Custo total: {total} €</p>
 
         {/* ---------- Compra ---------- */}
         {/* Checkbox: cada clique inverte o estado com !
             (slides: setIsLoggedIn(!isLoggedIn)) */}
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           <input type="checkbox" onChange={() => setEstudante(!estudante)} />
           <p>Estudante DEISI</p>
         </div>
@@ -254,18 +256,21 @@ export default function Produtos() {
           placeholder="Cupão de desconto"
           value={cupao}
           onChange={(event) => setCupao(event.target.value)}
-          className="bg-slate-100 px-3 py-1 rounded-lg"
+          className="bg-white text-slate-900 px-3 py-2 rounded-lg border border-slate-300"
         />
 
         {/* Botão Comprar: no clique chama a função comprar (slides: onClick) */}
-        <button onClick={comprar} className="bg-blue-600 text-white px-4 py-2 rounded-lg">
+        <button
+          onClick={comprar}
+          className="bg-green-600 hover:bg-green-700 text-white font-bold px-4 py-2 rounded-lg"
+        >
           Comprar
         </button>
 
         {/* Resposta da compra: só aparece quando há referência
             (slides: && para renderizar só quando a condição é verdadeira) */}
         {resposta.reference && (
-          <div>
+          <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
             <p>{resposta.message}</p>
             <p>Total a pagar: {resposta.totalCost} €</p>
             <p>Referência de pagamento: {resposta.reference}</p>
@@ -273,7 +278,11 @@ export default function Produtos() {
         )}
 
         {/* Se a API recusar a compra, devolve o motivo em "error" */}
-        {resposta.error && <p>{resposta.error}</p>}
+        {resposta.error && (
+          <div className="bg-red-50 border border-red-200 p-4 rounded-lg">
+            <p>{resposta.error}</p>
+          </div>
+        )}
       </section>
     </section>
   );

@@ -38,23 +38,30 @@ export default function ProdutoCard({ produto, textoBotao, aoClicar }: ProdutoCa
 
   return (
     // <article> estilizado com classes Tailwind (slides: Tailwind CSS)
-    <article className="flex flex-col items-center gap-2 bg-white p-4 rounded-xl">
+    // shadow-md dá profundidade; hover:shadow-lg realça o cartão sob o rato
+    <article className="flex flex-col items-center gap-2 bg-white p-4 rounded-xl shadow-md hover:shadow-lg">
       <p className="font-bold text-center">{produto.title}</p>
 
       {/* alt descreve a imagem para quem não a vê */}
-      <img src={imgUrl} alt={produto.title} className="h-32" />
+      <img src={imgUrl} alt={produto.title} className="h-32 rounded-lg" />
 
       {/* Só o preço: descrição e rating ficam para a página de detalhe */}
-      <p>{produto.price} €</p>
+      <p className="font-bold">{produto.price} €</p>
 
       <div className="flex gap-2">
         {/* Botão +info: navega para a página do produto */}
-        <button onClick={abrirDetalhe} className="bg-slate-200 px-3 py-1 rounded-lg">
+        <button
+          onClick={abrirDetalhe}
+          className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1 rounded-lg border border-slate-300"
+        >
           +info
         </button>
 
         {/* Botão de ação: executa a função recebida do pai */}
-        <button onClick={aoClicar} className="bg-blue-600 text-white px-3 py-1 rounded-lg">
+        <button
+          onClick={aoClicar}
+          className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-lg"
+        >
           {textoBotao}
         </button>
       </div>

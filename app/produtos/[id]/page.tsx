@@ -50,7 +50,10 @@ export default function ProdutoPage() {
       {/* O produto é passado ao componente por props */}
       <ProdutoDetalhe produto={data} />
 
-      <button onClick={voltar} className="bg-white px-4 py-2 rounded-lg">
+      <button
+        onClick={voltar}
+        className="bg-white hover:bg-slate-100 text-slate-900 px-4 py-2 rounded-lg shadow-sm"
+      >
         Voltar à lista de produtos
       </button>
     </section>

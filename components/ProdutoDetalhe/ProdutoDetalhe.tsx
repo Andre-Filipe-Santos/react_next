@@ -19,10 +19,10 @@ export default function ProdutoDetalhe({ produto }: ProdutoDetalheProps) {
   return (
     // Estilo pedido no enunciado: margin (m-4), padding (p-6),
     // background (bg-white) e radius (rounded-2xl), com Tailwind
-    <article className="flex flex-col items-center gap-3 m-4 p-6 bg-white rounded-2xl">
+    <article className="flex flex-col items-center gap-3 m-4 p-6 bg-white text-slate-900 rounded-2xl shadow-md">
       <h2 className="text-2xl font-bold text-center">{produto.title}</h2>
 
-      <img src={imgUrl} alt={produto.title} className="h-48" />
+      <img src={imgUrl} alt={produto.title} className="h-48 rounded-lg" />
 
       <p>Categoria: {produto.category}</p>
 
