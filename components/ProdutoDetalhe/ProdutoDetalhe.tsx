@@ -5,11 +5,11 @@
 // Não usa hooks: só recebe dados e devolve JSX.
 // =====================================================================
 
-import { Produto } from "@/models/interfaces";
+import { Product } from "@/models/interfaces";
 
 // Interface das props (slides: props com interface)
 interface ProdutoDetalheProps {
-  produto: Produto;
+  produto: Product;
 }
 
 export default function ProdutoDetalhe({ produto }: ProdutoDetalheProps) {

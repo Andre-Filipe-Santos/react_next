@@ -12,11 +12,11 @@
 "use client";
 
 import { useRouter } from "next/navigation"; // slides: Hook useRouter
-import { Produto } from "@/models/interfaces";
+import { Product } from "@/models/interfaces";
 
 // Interface das props (slides: "props" com interface, como CardProps)
 interface ProdutoCardProps {
-  produto: Produto; // o produto a mostrar
+  produto: Product; // o produto a mostrar
   textoBotao: string; // texto do botão de ação ("Adicionar", "Remover"...)
   aoClicar: () => void; // função do pai, chamada no clique (slides: passar uma função ao filho)
 }
