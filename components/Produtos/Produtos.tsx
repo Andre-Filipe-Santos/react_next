@@ -3,18 +3,15 @@
 // Loja DEISI Shop (Lab 11): lista de produtos, pesquisa, ordenação,
 // carrinho guardado no localStorage e compra (POST /buy).
 //
-// Notas sobre a sintaxe:
-//   - Tudo o que não tem marca vem dos slides da cadeira.
-//   - [ENUNCIADO] marca sintaxe que o próprio enunciado do Lab 11 pede
-//     ou mostra (.includes(), .toLowerCase(), JSON.stringify, checkbox,
-//     if (!res.ok) throw new Error, .then/.catch da função de compra).
-//   - [JS] marca JavaScript básico que não aparece nos slides mas é
-//     necessário para cumprir o enunciado (.sort, .reduce, JSON.parse,
-//     .length, .toFixed).
+// Todo o código usa só a sintaxe dos slides (PDF WEB-13-REACT E NEXT).
+// Há apenas três exceções, marcadas com [FORA DO PDF]:
+//   .toLowerCase() e .includes() -> o enunciado da "Pesquisa" pede-os
+//                                   pelo nome;
+//   .sort()                      -> sem ele não é possível ordenar.
 // =====================================================================
 
-// O componente usa hooks (useState, useEffect, useSWR), por isso tem de
-// correr no cliente (slides: hooks são client-side, 'use client').
+// O componente usa hooks (useState, useEffect, useSWR): corre no cliente
+// (slides: "Hooks são client-side", 'use client').
 "use client";
 
 // ---------------------------------------------------------------------
@@ -26,97 +23,75 @@ import { Produto, RespostaCompra } from "@/models/interfaces";
 import ProdutoCard from "@/components/ProdutoCard/ProdutoCard";
 
 // ---------------------------------------------------------------------
-// FETCHER
-// Função que o useSWR usa para fazer o pedido (slides: useSWR recebe
-// uma chave e uma função fetcher).
-// O fetch não falha sozinho com 404 ou 500: se a resposta não for ok,
-// lança-se um erro, que o useSWR coloca em "error".
-// [ENUNCIADO] "Defina um fetcher que faça o tratamento adequado dos erros";
-// o if/throw é o mesmo da função de compra do enunciado.
+// FETCHER (slides: "useSWR, para fetch de dados")
+// Função que o useSWR usa para fazer o pedido: faz o fetch e converte a
+// resposta de JSON para objeto. Se o pedido falhar, o useSWR coloca o
+// erro em "error", que é tratado na renderização (passo 5).
 // ---------------------------------------------------------------------
-const fetcher = (url: string) =>
-  fetch(url).then((res) => {
-    if (!res.ok) {
-      throw new Error(res.statusText);
-    }
-    return res.json();
-  });
-
-// Endereços da API DEISI Shop
-const urlProdutos = "https://deisishop.pw.deisi.ulusofona.pt/products";
-const urlComprar = "https://deisishop.pw.deisi.ulusofona.pt/buy"; // URL corrigido (enunciado: "corrigindo o URL")
+const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
 export default function Produtos() {
   // ===================================================================
-  // 1. OBTER DADOS (slides: useSWR, para fetch de dados)
-  //    data é renomeado para produtos (enunciado: "pode renomear")
+  // 1. OBTER DADOS (slides: const { data, error, isLoading } = useSWR(url, fetcher))
   // ===================================================================
-  const { data: produtos, error, isLoading } = useSWR<Produto[]>(urlProdutos, fetcher);
+  const url = "https://deisishop.pw.deisi.ulusofona.pt/products";
+  const { data, error, isLoading } = useSWR<Produto[]>(url, fetcher);
 
   // ===================================================================
-  // 2. ESTADOS (slides: useState; com tipos <...> e com arrays)
-  //    Todos os hooks ficam aqui em cima, antes de qualquer return,
-  //    porque os hooks têm de ser chamados sempre pela mesma ordem.
+  // 2. ESTADOS (slides: useState, com tipo <...>)
+  //    Os hooks ficam todos aqui em cima, antes de qualquer return.
   // ===================================================================
 
-  // Texto da pesquisa, atualizado a cada tecla (enunciado: estado search)
+  // Texto da pesquisa (enunciado: estado search)
   const [search, setSearch] = useState<string>("");
 
-  // Opção de ordenação escolhida no <select> ("" = ordem da API)
+  // Opção escolhida no <select> de ordenação ("" = ordem da API)
   const [ordenacao, setOrdenacao] = useState<string>("");
 
   // Produtos que satisfazem a pesquisa, já ordenados (enunciado: filteredData)
   const [filteredData, setFilteredData] = useState<Produto[]>([]);
 
-  // Carrinho: produtos selecionados para comprar.
-  // O estado inicial é uma função (slides: "O estado inicial pode ser uma
-  // função" + "useEffect para guardar estado no localStorage"):
-  //   - no servidor não existe window nem localStorage, devolve-se [];
-  //   - no browser, lê-se o carrinho guardado ou começa vazio.
-  const [cart, setCart] = useState<Produto[]>(() => {
-    if (typeof window === "undefined") return [];
-    const cartGuardado = localStorage.getItem("cart");
-    // [JS] JSON.parse converte o texto guardado de volta num array
-    return cartGuardado ? JSON.parse(cartGuardado) : [];
-  });
+  // Carrinho: produtos selecionados (enunciado: estado cart)
+  // (slides: useState<string[]>([]), estado com array)
+  const [cart, setCart] = useState<Produto[]>([]);
 
-  // Checkbox "estudante DEISI" (enunciado: guardar num estado)
+  // Checkbox "estudante DEISI" (slides: useState(false), como isLoggedIn)
   const [estudante, setEstudante] = useState<boolean>(false);
 
-  // Cupão de desconto (enunciado: guardar num estado)
+  // Cupão de desconto (slides: "Input de texto com useState")
   const [cupao, setCupao] = useState<string>("");
 
-  // Resposta da API depois da compra (começa sem valor: undefined)
-  const [resposta, setResposta] = useState<RespostaCompra>();
-
-  // Mensagem de erro da compra (texto vazio = sem erro)
-  const [erroCompra, setErroCompra] = useState<string>("");
+  // Resposta da API à compra. Começa com os campos vazios: enquanto
+  // reference estiver vazia, a resposta não é mostrada.
+  const [resposta, setResposta] = useState<RespostaCompra>({
+    totalCost: "",
+    reference: "",
+    message: "",
+  });
 
   // ===================================================================
   // 3. EFEITOS (slides: useEffect( () => {...}, [dependencias] ))
   // ===================================================================
 
-  // 3.1 Pesquisa + ordenação.
-  // Executa depois da renderização e sempre que search, ordenacao ou
-  // produtos mudam (produtos muda quando os dados chegam da API).
+  // 3.1 Pesquisa e ordenação.
+  // Corre depois da renderização e sempre que search, ordenacao ou data
+  // mudam (data muda quando os produtos chegam da API).
   useEffect(() => {
     // Enquanto os dados não chegam, não há nada para filtrar
-    if (!produtos) return;
+    if (!data) return;
 
-    // [ENUNCIADO] .toLowerCase() em ambos os lados: a pesquisa não
-    // distingue maiúsculas de minúsculas.
-    const textoPesquisa = search.toLowerCase();
-
-    // filter cria um array novo só com os produtos cujo nome contém o texto
-    // (slides: produtos.filter(...); [ENUNCIADO] .includes())
-    const resultado = produtos.filter((produto) =>
-      produto.title.toLowerCase().includes(textoPesquisa)
+    // [FORA DO PDF] .toLowerCase() e .includes(), pedidos pelo enunciado:
+    // passa tudo para minúsculas (pesquisa "case insensitive") e mantém
+    // os produtos cujo nome contém o texto pesquisado.
+    // (slides: produtos.filter(produto => ...))
+    const resultado = data.filter((produto) =>
+      produto.title.toLowerCase().includes(search.toLowerCase())
     );
 
-    // [JS] .sort ordena o array; a função de comparação devolve um número
-    // negativo quando a deve vir antes de b. Ordena-se "resultado", que é
-    // um array novo, por isso a lista original de produtos não muda.
-    // O preço vem como texto ("22.50"), por isso usa-se Number() (slides).
+    // [FORA DO PDF] .sort() ordena o array "resultado" (um array novo,
+    // criado pelo filter). A função de comparação devolve 1 se a deve
+    // ficar depois de b, ou -1 se deve ficar antes (slides: operador ternário).
+    // O preço vem como texto ("22.50"): Number() converte-o (slides).
     if (ordenacao === "nome-asc") {
       resultado.sort((a, b) => (a.title > b.title ? 1 : -1)); // A → Z
     }
@@ -124,19 +99,20 @@ export default function Produtos() {
       resultado.sort((a, b) => (a.title < b.title ? 1 : -1)); // Z → A
     }
     if (ordenacao === "preco-asc") {
-      resultado.sort((a, b) => Number(a.price) - Number(b.price)); // mais barato primeiro
+      resultado.sort((a, b) => (Number(a.price) > Number(b.price) ? 1 : -1)); // mais barato primeiro
     }
     if (ordenacao === "preco-desc") {
-      resultado.sort((a, b) => Number(b.price) - Number(a.price)); // mais caro primeiro
+      resultado.sort((a, b) => (Number(a.price) < Number(b.price) ? 1 : -1)); // mais caro primeiro
     }
 
     setFilteredData(resultado);
-  }, [search, ordenacao, produtos]);
+  }, [search, ordenacao, data]);
 
   // 3.2 Guardar o carrinho no localStorage sempre que ele muda
-  // (slides: "useEffect para guardar estado no localStorage").
-  // [ENUNCIADO] o localStorage só guarda texto: JSON.stringify converte
-  // o array de produtos numa string.
+  // (slides: "useEffect para guardar estado no localStorage":
+  //  localStorage.setItem dentro de useEffect com o estado nas dependências).
+  // O localStorage só guarda texto: JSON.stringify converte o array numa
+  // string (slides: JSON.stringify; enunciado: "Converta para string").
   useEffect(() => {
     localStorage.setItem("cart", JSON.stringify(cart));
   }, [cart]);
@@ -145,70 +121,58 @@ export default function Produtos() {
   // 4. EVENT HANDLERS
   // ===================================================================
 
-  // Adiciona um produto ao carrinho: novo array com os produtos antigos
-  // (...cart) e o novo no fim (slides: setTarefas([... tarefas, novaTarefa]))
+  // Adiciona um produto: novo array com os produtos que já lá estavam
+  // e o novo no fim (slides: setTarefas([... tarefas, novaTarefa]))
   function adicionarAoCart(produto: Produto) {
     setCart([...cart, produto]);
   }
 
-  // Remove do carrinho o produto que está na posição "indice".
-  // filter mantém todos os elementos cuja posição é diferente de indice.
+  // Remove o produto que está na posição "indice": o filter mantém todos
+  // os elementos cuja posição NÃO é igual a indice
+  // (slides: .filter; ! como em setIsLoggedIn(!isLoggedIn); ===)
   function removerDoCart(indice: number) {
-    setCart(cart.filter((produto, i) => i !== indice));
+    setCart(cart.filter((produto, i) => !(i === indice)));
   }
 
-  // Compra os produtos do carrinho: pedido POST /buy à API DEISI Shop.
-  // [ENUNCIADO] função "buy" do enunciado, com o URL corrigido e os
-  // valores do checkbox e do cupão guardados nos estados.
-  function comprar() {
-    fetch(urlComprar, {
-      method: "POST", // slides: fetch com method, headers e body
+  // Compra: pedido POST /buy à API (slides: "No frontend, pedido POST",
+  // fetch com method, headers e body, e await res.json()).
+  async function comprar() {
+    const urlCompra = "https://deisishop.pw.deisi.ulusofona.pt/buy";
+    const res = await fetch(urlCompra, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        products: cart.map((produto) => produto.id), // só os ids dos produtos
+        products: cart.map((produto) => produto.id), // só os ids (slides: map)
         name: "",
         student: estudante, // true se o checkbox estiver marcado
         coupon: cupao, // texto do cupão ("" se não houver)
       }),
-      headers: {
-        "Content-Type": "application/json", // o body vai em JSON
-      },
-    })
-      .then((response) => {
-        // Um 400 ou 500 não vai sozinho para o catch: lança-se o erro
-        if (!response.ok) {
-          throw new Error(response.statusText);
-        }
-        return response.json(); // converte o corpo da resposta em objeto
-      })
-      .then((dados) => {
-        setResposta(dados); // guarda a resposta para a mostrar na página
-        setErroCompra(""); // limpa um erro anterior
-        setCart([]); // compra feita: esvazia o carrinho
-      })
-      .catch(() => {
-        setErroCompra("Erro ao comprar. Verifique o carrinho e o cupão.");
-      });
+    });
+    const resultado = await res.json();
+
+    // Guarda a resposta para a mostrar na página
+    setResposta(resultado);
+
+    // Se a compra correu bem (há referência de pagamento), esvazia o carrinho
+    if (resultado.reference) {
+      setCart([]);
+    }
   }
 
   // ===================================================================
-  // 5. RENDERIZAÇÃO CONDICIONAL (slides: tratar erro e carregamento)
+  // 5. RENDERIZAÇÃO CONDICIONAL (slides: if (isLoading) return <p>...</p>)
   //    Primeiro o erro, depois o carregamento, depois a falta de dados.
   // ===================================================================
-  if (error) {
-    return <p>Erro ao obter os dados!</p>;
-  }
+  if (error) return <p>Erro ao obter os dados!</p>;
+  if (isLoading) return <p>A carregar os dados...</p>;
+  if (!data) return <p>Sem dados</p>;
 
-  if (isLoading) {
-    return <p>A carregar os dados...</p>;
-  }
-
-  if (!produtos) {
-    return <p>Sem dados</p>;
-  }
-
-  // [JS] .reduce soma os preços do carrinho, começando em 0.
-  // Number() converte cada preço de texto para número.
-  const total = cart.reduce((soma, produto) => soma + Number(produto.price), 0);
+  // Custo total do carrinho: começa em 0 e o map soma o preço de cada
+  // produto (slides: let; map; Number() converte o preço de texto para número)
+  let total = 0;
+  cart.map((produto) => {
+    total = total + Number(produto.price);
+  });
 
   // ===================================================================
   // 6. JSX
@@ -218,9 +182,9 @@ export default function Produtos() {
       <h2 className="text-2xl font-bold">Loja</h2>
 
       {/* ---------- Pesquisa e ordenação ---------- */}
-      <div className="flex flex-wrap gap-4">
-        {/* Input controlado: value vem do estado e onChange atualiza-o
-            a cada tecla (slides: "Input de texto com useState") */}
+      <div className="flex gap-4">
+        {/* Input controlado (slides: "Input de texto com useState"):
+            value vem do estado, onChange atualiza-o a cada tecla */}
         <input
           type="text"
           placeholder="Pesquisar pelo nome..."
@@ -244,9 +208,8 @@ export default function Produtos() {
       </div>
 
       {/* ---------- Lista de produtos ---------- */}
-      {/* map cria um ProdutoCard por produto; a key é o id, único e estável
-          (slides: listas com map e key) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* Um ProdutoCard por produto; key = id, único (slides: map e key) */}
+      <div className="grid grid-cols-2 gap-4">
         {filteredData.map((produto) => (
           <ProdutoCard
             key={produto.id}
@@ -257,18 +220,14 @@ export default function Produtos() {
         ))}
       </div>
 
-      {/* && mostra a mensagem só se as duas condições forem verdadeiras
-          (slides: renderização condicional com &&) */}
-      {search !== "" && filteredData.length === 0 && <p>Nenhum produto encontrado.</p>}
-
       {/* ---------- Carrinho ---------- */}
       <section className="flex flex-col gap-4 bg-white p-4 rounded-xl">
         <h2 className="text-2xl font-bold">Carrinho</h2>
 
-        {/* Mesmo componente ProdutoCard, agora com o botão de remover.
+        {/* Mesmo componente ProdutoCard, agora com o botão para remover.
             O mesmo produto pode estar várias vezes no carrinho, por isso
-            a key é a posição (index) na lista. */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            a key é a posição na lista (slides: key={index}). */}
+        <div className="grid grid-cols-2 gap-4">
           {cart.map((produto, index) => (
             <ProdutoCard
               key={index}
@@ -279,22 +238,17 @@ export default function Produtos() {
           ))}
         </div>
 
-        {/* [JS] .toFixed(2) mostra sempre duas casas decimais */}
-        <p className="font-bold">Custo total: {total.toFixed(2)} €</p>
+        <p className="font-bold">Custo total: {total} €</p>
 
         {/* ---------- Compra ---------- */}
-        {/* [ENUNCIADO] checkbox "estudante DEISI": num checkbox o valor
-            está em event.target.checked (true ou false) */}
-        <label className="flex gap-2">
-          <input
-            type="checkbox"
-            checked={estudante}
-            onChange={(event) => setEstudante(event.target.checked)}
-          />
-          <span>Estudante DEISI</span>
-        </label>
+        {/* Checkbox: cada clique inverte o estado com !
+            (slides: setIsLoggedIn(!isLoggedIn)) */}
+        <div className="flex gap-2">
+          <input type="checkbox" onChange={() => setEstudante(!estudante)} />
+          <p>Estudante DEISI</p>
+        </div>
 
-        {/* Input de texto para o cupão de desconto */}
+        {/* Input de texto para o cupão (slides: input controlado) */}
         <input
           type="text"
           placeholder="Cupão de desconto"
@@ -303,13 +257,14 @@ export default function Produtos() {
           className="bg-slate-100 px-3 py-1 rounded-lg"
         />
 
-        {/* Botão Comprar: no clique chama a função comprar */}
+        {/* Botão Comprar: no clique chama a função comprar (slides: onClick) */}
         <button onClick={comprar} className="bg-blue-600 text-white px-4 py-2 rounded-lg">
           Comprar
         </button>
 
-        {/* Resposta da compra: só aparece depois de a API responder */}
-        {resposta && (
+        {/* Resposta da compra: só aparece quando há referência
+            (slides: && para renderizar só quando a condição é verdadeira) */}
+        {resposta.reference && (
           <div>
             <p>{resposta.message}</p>
             <p>Total a pagar: {resposta.totalCost} €</p>
@@ -317,8 +272,8 @@ export default function Produtos() {
           </div>
         )}
 
-        {/* Mensagem de erro: só aparece se o texto não estiver vazio */}
-        {erroCompra && <p>{erroCompra}</p>}
+        {/* Se a API recusar a compra, devolve o motivo em "error" */}
+        {resposta.error && <p>{resposta.error}</p>}
       </section>
     </section>
   );

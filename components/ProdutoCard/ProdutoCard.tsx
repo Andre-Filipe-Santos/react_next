@@ -27,7 +27,8 @@ export default function ProdutoCard({ produto, textoBotao, aoClicar }: ProdutoCa
   const router = useRouter();
 
   // A API devolve um link relativo para a imagem. Para obter o link absoluto,
-  // junta-se o domínio da API como prefixo (enunciado do Lab 11).
+  // junta-se o domínio da API como prefixo (enunciado do Lab 11), com uma
+  // template string (slides: `/tecnologias/${index}`).
   const imgUrl = `https://deisishop.pw.deisi.ulusofona.pt${produto.image}`;
 
   // Event handler do botão "+info": abre a página do produto, /produtos/[id]
@@ -38,7 +39,7 @@ export default function ProdutoCard({ produto, textoBotao, aoClicar }: ProdutoCa
   return (
     // <article> estilizado com classes Tailwind (slides: Tailwind CSS)
     <article className="flex flex-col items-center gap-2 bg-white p-4 rounded-xl">
-      <h3 className="font-bold text-center">{produto.title}</h3>
+      <p className="font-bold text-center">{produto.title}</p>
 
       {/* alt descreve a imagem para quem não a vê */}
       <img src={imgUrl} alt={produto.title} className="h-32" />
