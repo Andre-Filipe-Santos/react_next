@@ -1,12 +1,62 @@
-import { Produto } from "@/models/interfaces"
+// =====================================================================
+// components/ProdutoCard/ProdutoCard.tsx
+// Cartão de um produto. É usado em dois sítios (Produtos.tsx):
+//   1. na lista da loja, com o botão "Adicionar ao carrinho";
+//   2. no carrinho, com o botão "Remover do carrinho".
+// O texto do botão e a função que ele executa chegam por props,
+// por isso o mesmo componente serve para os dois casos.
+// =====================================================================
 
-export default function ProdutoCard(produto: Produto) {
-    let imgUrl : string = "https://deisishop.pw.deisi.ulusofona.pt" + produto.image;
+// O componente usa um hook (useRouter), por isso corre no cliente
+// (slides: "Hooks são client-side", 'use client').
+"use client";
+
+import { useRouter } from "next/navigation"; // slides: Hook useRouter
+import { Produto } from "@/models/interfaces";
+
+// Interface das props (slides: "props" com interface, como CardProps)
+interface ProdutoCardProps {
+  produto: Produto; // o produto a mostrar
+  textoBotao: string; // texto do botão de ação ("Adicionar", "Remover"...)
+  aoClicar: () => void; // função do pai, chamada no clique (slides: passar uma função ao filho)
+}
+
+// Desestruturação das props nos parâmetros (slides: props e desestruturação)
+export default function ProdutoCard({ produto, textoBotao, aoClicar }: ProdutoCardProps) {
+  // router permite navegar para outra rota com router.push (slides: useRouter)
+  const router = useRouter();
+
+  // A API devolve um link relativo para a imagem. Para obter o link absoluto,
+  // junta-se o domínio da API como prefixo (enunciado do Lab 11).
+  const imgUrl = `https://deisishop.pw.deisi.ulusofona.pt${produto.image}`;
+
+  // Event handler do botão "+info": abre a página do produto, /produtos/[id]
+  const abrirDetalhe = () => {
+    router.push(`/produtos/${produto.id}`);
+  };
+
   return (
-    <>
-        <p>{produto.title}</p>
-        <img src={imgUrl} alt="" />
-        <p>{produto.price} €</p>
-    </>
-  )
+    // <article> estilizado com classes Tailwind (slides: Tailwind CSS)
+    <article className="flex flex-col items-center gap-2 bg-white p-4 rounded-xl">
+      <h3 className="font-bold text-center">{produto.title}</h3>
+
+      {/* alt descreve a imagem para quem não a vê */}
+      <img src={imgUrl} alt={produto.title} className="h-32" />
+
+      {/* Só o preço: descrição e rating ficam para a página de detalhe */}
+      <p>{produto.price} €</p>
+
+      <div className="flex gap-2">
+        {/* Botão +info: navega para a página do produto */}
+        <button onClick={abrirDetalhe} className="bg-slate-200 px-3 py-1 rounded-lg">
+          +info
+        </button>
+
+        {/* Botão de ação: executa a função recebida do pai */}
+        <button onClick={aoClicar} className="bg-blue-600 text-white px-3 py-1 rounded-lg">
+          {textoBotao}
+        </button>
+      </div>
+    </article>
+  );
 }
